@@ -30,6 +30,16 @@ function m1_user_by_username(PDO $pdo, string $username): ?array
     return $row ?: null;
 }
 
+/** The public shape of a user: never expose password_hash. */
+function m1_public_user(array $user): array
+{
+    return [
+        'id'       => (int) $user['id'],
+        'username' => (string) $user['username'],
+        'is_admin' => (int) $user['is_admin'],
+    ];
+}
+
 /** Read a string field from the JSON body; non-strings count as missing. */
 function m1_string_field(array $body, string $key): string
 {
@@ -81,10 +91,35 @@ function m1_register(): void
     send_json(201, ['id' => $id, 'username' => $username, 'is_admin' => $isAdmin]);
 }
 
+/** POST /api/auth/login */
+function m1_login(): void
+{
+    $body     = json_body();
+    $username = trim(m1_string_field($body, 'username'));
+    $password = m1_string_field($body, 'password');
+
+    $user = $username !== '' ? m1_user_by_username(db(), $username) : null;
+
+    // Same error for "no such user" and "wrong password" so attackers
+    // can't use login to discover which usernames exist.
+    if ($user === null || !password_verify($password, $user['password_hash'])) {
+        send_error(401, 'INVALID_CREDENTIALS');
+    }
+
+    // New session id on login prevents session fixation attacks.
+    session_regenerate_id(true);
+    $_SESSION['user_id']    = (int) $user['id'];
+    $_SESSION['username']   = (string) $user['username'];
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+
+    send_json(200, m1_public_user($user) + ['token' => $_SESSION['csrf_token']]);
+}
+
 // ---------------------------------------------------------------- router
 
 $routes = [
     '/register' => ['POST' => 'm1_register'],
+    '/login'    => ['POST' => 'm1_login'],
 ];
 
 if (!isset($routes[$path])) {
