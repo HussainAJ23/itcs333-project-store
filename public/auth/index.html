@@ -32,6 +32,11 @@
     <div id="error-banner" class="error-banner" role="alert"></div>
     <div id="msg" class="msg" role="status"></div>
 
+    <section id="signed-in">
+      <p>Signed in as <strong id="who"></strong><span id="admin-tag" hidden> (admin)</span>.</p>
+      <button id="logout-btn" type="button">Log out</button>
+    </section>
+
     <section id="signed-out">
       <form id="login-form" novalidate>
         <h2>Log in</h2>
@@ -40,6 +45,17 @@
         <label for="login-password">Password</label>
         <input id="login-password" name="password" type="password" autocomplete="current-password" required>
         <button type="submit">Log in</button>
+      </form>
+
+      <form id="register-form" novalidate>
+        <h2>Create an account</h2>
+        <label for="reg-username">Username</label>
+        <input id="reg-username" name="username" maxlength="50" autocomplete="username" required>
+        <div class="field-error" data-field="username"></div>
+        <label for="reg-password">Password</label>
+        <input id="reg-password" name="password" type="password" autocomplete="new-password" required>
+        <div class="field-error" data-field="password"></div>
+        <button type="submit">Register</button>
       </form>
     </section>
   </main>
