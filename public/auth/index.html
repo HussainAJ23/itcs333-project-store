@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in — Campus Marketplace</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; }
+    header { padding: 16px 24px; border-bottom: 2px solid #1a4f8a; }
+    header a { color: #1a4f8a; }
+    main { padding: 24px; max-width: 420px; }
+    .error-banner { background: #fdecea; color: #b71c1c; border: 1px solid #f5c6c0;
+      padding: 10px 14px; border-radius: 4px; margin: 12px 0; display: none; }
+    .msg { padding: 10px 14px; border-radius: 4px; margin: 12px 0; display: none; }
+    .msg.ok { background: #e8f5e9; color: #1b5e20; border: 1px solid #c8e6c9; }
+    .msg.err { background: #fdecea; color: #b71c1c; border: 1px solid #f5c6c0; }
+    form { border: 1px solid #ccc; border-radius: 6px; padding: 16px; margin-bottom: 16px; }
+    label { display: block; margin: 8px 0 4px; }
+    input { width: 100%; box-sizing: border-box; padding: 8px; }
+    button { margin-top: 12px; padding: 8px 16px; background: #1a4f8a; color: #fff;
+      border: 0; border-radius: 4px; cursor: pointer; }
+    .field-error { color: #b71c1c; font-size: 0.9em; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Campus Marketplace</h1>
+    <nav><a href="/index.html">Products</a></nav>
+  </header>
+  <main>
+    <div id="error-banner" class="error-banner" role="alert"></div>
+    <div id="msg" class="msg" role="status"></div>
+
+    <section id="signed-out">
+      <form id="login-form" novalidate>
+        <h2>Log in</h2>
+        <label for="login-username">Username</label>
+        <input id="login-username" name="username" autocomplete="username" required>
+        <label for="login-password">Password</label>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+        <button type="submit">Log in</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
