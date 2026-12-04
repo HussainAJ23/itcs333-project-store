@@ -30,6 +30,15 @@ function m1_user_by_username(PDO $pdo, string $username): ?array
     return $row ?: null;
 }
 
+/** Look up a user (without the hash) by id, or null. */
+function m1_user_by_id(PDO $pdo, int $id): ?array
+{
+    $stmt = $pdo->prepare('SELECT id, username, is_admin FROM users WHERE id = ?');
+    $stmt->execute([$id]);
+    $row = $stmt->fetch();
+    return $row ?: null;
+}
+
 /** The public shape of a user: never expose password_hash. */
 function m1_public_user(array $user): array
 {
@@ -115,11 +124,52 @@ function m1_login(): void
     send_json(200, m1_public_user($user) + ['token' => $_SESSION['csrf_token']]);
 }
 
+/** POST /api/auth/logout */
+function m1_logout(): void
+{
+    $_SESSION = [];
+
+    // Tell the browser to drop the session cookie too.
+    if (ini_get('session.use_cookies')) {
+        $p = session_get_cookie_params();
+        setcookie(session_name(), '', [
+            'expires'  => time() - 42000,
+            'path'     => $p['path'],
+            'domain'   => $p['domain'],
+            'secure'   => $p['secure'],
+            'httponly' => $p['httponly'],
+            'samesite' => $p['samesite'] ?: 'Lax',
+        ]);
+    }
+    session_destroy();
+
+    send_json(200, ['ok' => true]);
+}
+
+/** GET /api/auth/me */
+function m1_me(): void
+{
+    if (empty($_SESSION['user_id'])) {
+        send_error(401, 'AUTH_REQUIRED');
+    }
+
+    // Re-read from the DB so a deleted user or changed admin flag is reflected.
+    $user = m1_user_by_id(db(), (int) $_SESSION['user_id']);
+    if ($user === null) {
+        $_SESSION = [];
+        send_error(401, 'AUTH_REQUIRED');
+    }
+
+    send_json(200, m1_public_user($user));
+}
+
 // ---------------------------------------------------------------- router
 
 $routes = [
     '/register' => ['POST' => 'm1_register'],
     '/login'    => ['POST' => 'm1_login'],
+    '/logout'   => ['POST' => 'm1_logout'],
+    '/me'       => ['GET'  => 'm1_me'],
 ];
 
 if (!isset($routes[$path])) {
