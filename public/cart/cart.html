@@ -37,7 +37,7 @@
         async function loadCart() {
             const res = await fetch('/api/cart');
             if (res.status === 401) {
-                window.location.href = '/auth/login.html';
+               window.location.href = '/auth/';
                 return;
             }
             if (!res.ok) {

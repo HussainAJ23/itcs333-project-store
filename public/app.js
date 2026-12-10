@@ -1,10 +1,6 @@
-// PROVIDED — shared frontend shell with graceful-degradation helper.
-// Each module's page lives under public/<module>/; this is the shared shell.
-
+// Shared frontend shell
 'use strict';
 
-// Graceful degradation: show an inline banner when a dependency endpoint errors
-// (e.g., a module returns MODULE_UNAVAILABLE / 503). Never let the page crash.
 function showBanner(message) {
   const banner = document.getElementById('error-banner');
   if (!banner) return;
@@ -17,17 +13,21 @@ function hideBanner() {
   if (banner) banner.style.display = 'none';
 }
 
-// Fetch wrapper that degrades gracefully on 503/network errors.
-async function apiFetch(path, options) {
+async function apiFetch(path, options = {}) {
   try {
-    const res = await fetch(path, options);
+    const res = await fetch(path, {
+      credentials: 'same-origin',
+      ...options
+    });
+
     if (res.status === 503) {
-      showBanner('A service is temporarily unavailable (503). Some features may not work.');
+      showBanner('A service is temporarily unavailable (503).');
       return null;
     }
+
     return res;
   } catch (e) {
-    showBanner('A service is unreachable. Some features may not work.');
+    showBanner('A service is unreachable.');
     return null;
   }
 }
@@ -35,17 +35,90 @@ async function apiFetch(path, options) {
 async function loadProducts() {
   const res = await apiFetch('/api/catalog/products');
   if (!res) return;
+
   const body = await res.json();
   const list = document.getElementById('product-list');
-  if (!list || !body.data) return;
-  list.innerHTML = body.data.map((p) =>
-    `<div class="card"><h3>${escapeHtml(p.name)}</h3><p>$${Number(p.price).toFixed(2)}</p></div>`
-  ).join('');
+
+  if (!list) return;
+
+  if (!res.ok || !body.data) {
+    showBanner('Unable to load products.');
+    return;
+  }
+
+  hideBanner();
+  list.innerHTML = '';
+
+  body.data.forEach((product) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    const name = document.createElement('h3');
+    name.textContent = product.name;
+
+    const price = document.createElement('p');
+    price.textContent = '$' + Number(product.price).toFixed(2);
+
+    const button = document.createElement('button');
+    button.textContent = 'Add to Cart';
+    button.disabled = Number(product.stock) < 1;
+
+    button.addEventListener('click', () => {
+      addToCart(product.id, button);
+    });
+
+    card.appendChild(name);
+    card.appendChild(price);
+    card.appendChild(button);
+
+    list.appendChild(card);
+  });
+}
+
+async function addToCart(productId, button) {
+  button.disabled = true;
+
+  try {
+    const res = await apiFetch('/api/cart', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        product_id: productId,
+        qty: 1
+      })
+    });
+
+    if (!res) return;
+
+    const body = await res.json();
+
+    if (res.status === 401) {
+      alert('Please log in first.');
+      window.location.href = '/auth/';
+      return;
+    }
+
+    if (!res.ok) {
+      throw new Error(body.error || 'Could not add product.');
+    }
+
+    alert('Product added to cart successfully!');
+  } catch (error) {
+    alert(error.message);
+  } finally {
+    button.disabled = false;
+  }
 }
 
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
   }[c]));
 }
 

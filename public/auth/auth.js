@@ -65,10 +65,10 @@ $('login-form').addEventListener('submit', async (e) => {
 
   const r = await authApi('POST', '/login', { username, password });
   if (!r) return;
-  if (r.status === 200) {
+ if (r.status === 200) {
     e.target.reset();
-    showMsg('Welcome back, ' + r.body.username + '!', true);
-    render(r.body);
+    window.location.href = '/catalog/';
+  
   } else if (r.status === 401) {
     showMsg('Wrong username or password.', false);
   } else {

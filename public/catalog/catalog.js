@@ -7,6 +7,8 @@ async function loadCategories() {
         const response = await fetch("/api/catalog/categories");
         const result = await response.json();
 
+        if (!response.ok) throw new Error(result.error || "Could not load categories");
+
         result.data.forEach(category => {
             const option = document.createElement("option");
             option.value = category.id;
@@ -15,6 +17,38 @@ async function loadCategories() {
         });
     } catch (error) {
         console.error("Error loading categories:", error);
+    }
+}
+
+async function addToCart(productId) {
+    try {
+        const response = await fetch("/api/cart", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                product_id: productId,
+                qty: 1
+            })
+        });
+
+        const result = await response.json();
+
+        if (response.status === 401) {
+            alert("Please log in before adding products to your cart.");
+            window.location.href = "/auth/";
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error(result.error || "Could not add product");
+        }
+
+        alert("Product added to cart successfully!");
+    } catch (error) {
+        alert(error.message);
+        console.error(error);
     }
 }
 
@@ -36,6 +70,8 @@ async function loadProducts() {
 
         const result = await response.json();
 
+        if (!response.ok) throw new Error(result.error || "Could not load products");
+
         productsContainer.innerHTML = "";
 
         result.data.forEach(product => {
@@ -45,12 +81,17 @@ async function loadProducts() {
             name.textContent = product.name;
 
             const price = document.createElement("p");
-            price.textContent = `Price: ${product.price}`;
+            price.textContent = `Price: $${Number(product.price).toFixed(2)}`;
 
             const stock = document.createElement("p");
             stock.textContent = `Stock: ${product.stock}`;
 
-            card.append(name, price, stock);
+            const button = document.createElement("button");
+            button.textContent = "Add to Cart";
+            button.disabled = Number(product.stock) < 1;
+            button.addEventListener("click", () => addToCart(product.id));
+
+            card.append(name, price, stock, button);
             productsContainer.appendChild(card);
         });
 
