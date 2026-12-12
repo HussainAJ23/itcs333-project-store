@@ -112,3 +112,12 @@ $('logout-btn').addEventListener('click', async () => {
 
 // The script tag is at the end of <body>, so the DOM is ready already.
 refresh();
+const productsLink = [...document.querySelectorAll('a')]
+  .find((a) => a.textContent.trim() === 'Products');
+
+if (productsLink) {
+  productsLink.style.display = 'none';
+  new MutationObserver(() => {
+    productsLink.style.display = $('signed-out').hidden ? '' : 'none';
+  }).observe($('signed-out'), { attributes: true, attributeFilter: ['hidden'] });
+}
